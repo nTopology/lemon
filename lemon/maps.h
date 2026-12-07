@@ -23,6 +23,8 @@
 #include <functional>
 #include <vector>
 #include <map>
+#include <type_traits>
+#include <utility>
 
 #include <lemon/core.h>
 
@@ -517,6 +519,18 @@ namespace lemon {
     return ComposeMap<M1, M2>(m1, m2);
   }
 
+  namespace _maps_bits {
+    // F::result_type if present, else the call's return type (std functors lost result_type in C++20).
+    template <typename F, typename A, typename B, typename = void>
+    struct CombineMapValue {
+      typedef decltype(std::declval<const F&>()(std::declval<A>(), std::declval<B>())) type;
+    };
+    template <typename F, typename A, typename B>
+    struct CombineMapValue<F, A, B, std::void_t<typename F::result_type> > {
+      typedef typename F::result_type type;
+    };
+  }
+
 
   /// Combination of two maps using an STL (binary) functor.
 
@@ -541,7 +555,8 @@ namespace lemon {
   ///
   /// \sa ComposeMap
   template<typename M1, typename M2, typename F,
-           typename V = typename F::result_type>
+           typename V = typename _maps_bits::CombineMapValue<
+             F, typename M1::Value, typename M2::Value>::type>
   class CombineMap : public MapBase<typename M1::Key, V> {
     const M1 &_m1;
     const M2 &_m2;
@@ -584,9 +599,9 @@ namespace lemon {
   }
 
   template<typename M1, typename M2, typename F>
-  inline CombineMap<M1, M2, F, typename F::result_type>
+  inline CombineMap<M1, M2, F>
   combineMap(const M1 &m1, const M2 &m2, const F &f) {
-    return combineMap<M1, M2, F, typename F::result_type>(m1,m2,f);
+    return CombineMap<M1, M2, F>(m1,m2,f);
   }
 
   template<typename M1, typename M2, typename K1, typename K2, typename V>

@@ -26,6 +26,7 @@
 
 #include <vector>
 #include <algorithm>
+#include <memory>
 
 #include <lemon/error.h>
 #include <lemon/core.h>
@@ -582,7 +583,7 @@ namespace lemon {
     void clear() {
       while (first != 0) {
         last = first->next;
-        alloc.destroy(first);
+        std::allocator_traits<std::allocator<Node> >::destroy(alloc, first);
         alloc.deallocate(first, 1);
         first = last;
       }
@@ -596,7 +597,7 @@ namespace lemon {
     /// \brief Add a new arc before the current path
     void addFront(const Arc& arc) {
       Node *node = alloc.allocate(1);
-      alloc.construct(node, Node());
+      std::allocator_traits<std::allocator<Node> >::construct(alloc, node, Node());
       node->prev = 0;
       node->next = first;
       node->arc = arc;
@@ -617,7 +618,7 @@ namespace lemon {
       } else {
         last = 0;
       }
-      alloc.destroy(node);
+      std::allocator_traits<std::allocator<Node> >::destroy(alloc, node);
       alloc.deallocate(node, 1);
     }
 
@@ -629,7 +630,7 @@ namespace lemon {
     /// \brief Add a new arc behind the current path.
     void addBack(const Arc& arc) {
       Node *node = alloc.allocate(1);
-      alloc.construct(node, Node());
+      std::allocator_traits<std::allocator<Node> >::construct(alloc, node, Node());
       node->next = 0;
       node->prev = last;
       node->arc = arc;
@@ -650,7 +651,7 @@ namespace lemon {
       } else {
         first = 0;
       }
-      alloc.destroy(node);
+      std::allocator_traits<std::allocator<Node> >::destroy(alloc, node);
       alloc.deallocate(node, 1);
     }
 
